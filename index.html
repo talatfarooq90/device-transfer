@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroDrop Studio — Instant Data Copy Transfer</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --bg-grad: radial-gradient(circle at 15% 10%, #e8f0fe 0%, transparent 45%),
+                 radial-gradient(circle at 85% 5%, #eef2ff 0%, transparent 42%),
+                 #f4f7fb;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --surface-subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --line: rgba(15, 23, 42, 0.08);
+      --line-strong: rgba(15, 23, 42, 0.14);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-ink: #065f46;
+      --err-bg: #fff1f2;
+      --err-border: #fecdd3;
+      --err-ink: #9f1239;
+      --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --radius-xl: 22px;
+      --radius-lg: 14px;
+      --radius-md: 11px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg-grad);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 18px 22px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.55);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--line-strong);
+    }
+
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .card h2 {
+      margin: 8px 0 12px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-image: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 18px;
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.6);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px -7px rgba(37, 99, 235, 0.65);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button.ghost {
+      background: var(--surface-solid);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    button.ghost:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    input[type="email"],
+    input[type="text"],
+    textarea {
+      flex: 1;
+      min-width: 210px;
+      padding: 11px 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--ink);
+      background: var(--surface-solid);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 115px;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    input[type="email"]:focus,
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .consent-box input {
+      margin-top: 2px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .banner {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      border: 1px solid rgba(37, 99, 235, 0.16);
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      word-break: break-word;
+    }
+
+    .banner.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+    }
+
+    .banner.err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-ink);
+    }
+
+    .room-panel {
+      margin-top: 14px;
+      padding: 15px 16px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, #f8faff 0%, #eff6ff 100%);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+
+    .room-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      color: var(--accent);
+    }
+
+    .room-link {
+      display: block;
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      word-break: break-all;
+    }
+
+    .received-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-subtle);
+      border: 1px solid var(--line-strong);
+    }
+
+    .received-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+      background: var(--surface-solid);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin: 8px 0 10px;
+      min-height: 54px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">AD</div>
+        <div>
+          <h1>AeroDrop Studio</h1>
+          <p>Instant copy &amp; send data sync across your connected devices</p>
+        </div>
+      </div>
+      <button id="signOutBtn" class="ghost hidden">Sign Out</button>
+    </header>
+
+    <!-- Step 1: Google Login -->
+    <section class="card" id="loginCard">
+      <span class="step-pill">Step 01 • Authentication</span>
+      <h2>Sign in with your Google Account</h2>
+      <div class="row">
+        <button id="googleBtn">Continue with Google</button>
+      </div>
+      <div id="authStatus" class="banner">Not signed in yet. Sign in to unlock consent and transfer rooms.</div>
+    </section>
+
+    <!-- Step 2: Consent & Email Link -->
+    <section class="card hidden" id="consentCard">
+      <span class="step-pill">Step 02 • Consent &amp; Link</span>
+      <h2>Confirm Transfer Consent &amp; Send Email Link</h2>
+
+      <label class="consent-box">
+        <input type="checkbox" id="chkDevice" />
+        <span>I confirm I am transferring copied data between my own devices with explicit consent.</span>
+      </label>
+
+      <label class="consent-box">
+        <input type="checkbox" id="chkSelection" />
+        <span>I understand only the text/data I explicitly copy or enter is sent, with no hidden background data access.</span>
+      </label>
+
+      <div class="row" style="margin-top: 12px;">
+        <input type="email" id="emailInput" placeholder="Enter email address for sign-in link" />
+        <button id="sendLinkBtn" disabled>Send Email Link</button>
+      </div>
+      <div id="emailStatus" class="banner">Tick both checkboxes and enter an email address to send a verification link.</div>
+    </section>
+
+    <!-- Step 3: Room Pairing -->
+    <section class="card hidden" id="roomCard">
+      <span class="step-pill">Step 03 • Device Pairing</span>
+      <h2>Create or Join a Transfer Room</h2>
+
+      <div class="row">
+        <button id="createRoomBtn">Create Room</button>
+        <input type="text" id="roomInput" placeholder="Enter 6-digit code" maxlength="6" />
+        <button id="joinRoomBtn" class="ghost">Join Room</button>
+      </div>
+
+      <div id="roomInfo" class="room-panel hidden">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <div style="font-size: 11.5px; color: var(--ink-muted); font-weight: 600;">ROOM CODE</div>
+            <div id="roomCodeDisplay" class="room-code">------</div>
+          </div>
+          <button id="copyLinkBtn" class="ghost" type="button">Copy Share Link</button>
+        </div>
+        <span id="roomLinkDisplay" class="room-link"></span>
+      </div>
+
+      <div id="roomStatus" class="banner">Create a room on one device or join using a 6-digit code / link on the other device.</div>
+    </section>
+
+    <!-- Step 4: Instant Data Copy & Send (No File Selection) -->
+    <section class="card hidden" id="transferCard">
+      <span class="step-pill">Step 04 • Copy &amp; Send Data</span>
+      <h2>Copy Data on One Device &amp; Send to the Other</h2>
+
+      <textarea id="dataInput" placeholder="Paste or type copied data here (text, links, codes, notes)..."></textarea>
+      <div class="row">
+        <button id="pasteAndSendBtn" type="button">Paste from Clipboard &amp; Send</button>
+        <button id="sendDataBtn" type="button">Send Data Now</button>
+        <label class="consent-box" style="margin: 0; padding: 8px 12px;">
+          <input type="checkbox" id="autoSendOnPaste" checked />
+          <span>Auto-send when pasted/typed</span>
+        </label>
+      </div>
+
+      <div id="transferStatus" class="banner">Ready to sync copied data across room devices.</div>
+
+      <div class="received-box">
+        <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted);">RECEIVED DATA ON THIS DEVICE</div>
+        <div id="receivedDataBox" class="received-text">No data received yet.</div>
+        <button id="copyReceivedBtn" class="ghost" type="button">Copy Received Data</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      sendSignInLinkToEmail,
+      isSignInWithEmailLink,
+      signInWithEmailLink,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      push,
+      onChildAdded
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAuSwXBfHQkp0Eoqdwn0jaQ-FCTBdrKUMA",
+      authDomain: "devicetransferapp.firebaseapp.com",
+      databaseURL: "https://devicetransferapp-default-rtdb.firebaseio.com",
+      projectId: "devicetransferapp",
+      storageBucket: "devicetransferapp.firebasestorage.app",
+      messagingSenderId: "637962297287",
+      appId: "1:637962297287:web:ed138a3372d377e85183e2",
+      measurementId: "G-7YLCQDRF30"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const consentCard = document.getElementById("consentCard");
+    const roomCard = document.getElementById("roomCard");
+    const transferCard = document.getElementById("transferCard");
+    const signOutBtn = document.getElementById("signOutBtn");
+
+    const googleBtn = document.getElementById("googleBtn");
+    const authStatus = document.getElementById("authStatus");
+
+    const chkDevice = document.getElementById("chkDevice");
+    const chkSelection = document.getElementById("chkSelection");
+    const emailInput = document.getElementById("emailInput");
+    const sendLinkBtn = document.getElementById("sendLinkBtn");
+    const emailStatus = document.getElementById("emailStatus");
+
+    const createRoomBtn = document.getElementById("createRoomBtn");
+    const joinRoomBtn = document.getElementById("joinRoomBtn");
+    const roomInput = document.getElementById("roomInput");
+    const roomInfo = document.getElementById("roomInfo");
+    const roomCodeDisplay = document.getElementById("roomCodeDisplay");
+    const roomLinkDisplay = document.getElementById("roomLinkDisplay");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+    const roomStatus = document.getElementById("roomStatus");
+
+    const dataInput = document.getElementById("dataInput");
+    const pasteAndSendBtn = document.getElementById("pasteAndSendBtn");
+    const sendDataBtn = document.getElementById("sendDataBtn");
+    const autoSendOnPaste = document.getElementById("autoSendOnPaste");
+    const transferStatus = document.getElementById("transferStatus");
+    const receivedDataBox = document.getElementById("receivedDataBox");
+    const copyReceivedBtn = document.getElementById("copyReceivedBtn");
+
+    let currentRoomId = null;
+    let lastReceivedText = "";
+    let roomListenerAttached = false;
+    const deviceSenderId = Math.random().toString(36).slice(2, 10);
+
+    function setBanner(el, msg, type = "") {
+      el.textContent = msg;
+      el.className = "banner" + (type ? " " + type : "");
+    }
+
+    function refreshEmailBtn() {
+      sendLinkBtn.disabled = !(chkDevice.checked && chkSelection.checked && emailInput.value.trim());
+    }
+
+    chkDevice.addEventListener("change", refreshEmailBtn);
+    chkSelection.addEventListener("change", refreshEmailBtn);
+    emailInput.addEventListener("input", refreshEmailBtn);
+
+    googleBtn.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        setBanner(authStatus, "Google sign-in error: " + err.message, "err");
+      }
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = window.location.pathname;
+    });
+
+    sendLinkBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim();
+      const targetUrl = window.location.origin + window.location.pathname + (currentRoomId ? `?room=${currentRoomId}` : "");
+      try {
+        await sendSignInLinkToEmail(auth, email, { url: targetUrl, handleCodeInApp: true });
+        window.localStorage.setItem("transferEmailForSignIn", email);
+        setBanner(emailStatus, "Sign-in link sent to " + email + ". Open your inbox or spam folder.", "ok");
+      } catch (err) {
+        setBanner(emailStatus, "Could not send email link: " + err.message, "err");
+      }
+    });
+
+    if (isSignInWithEmailLink(auth, window.location.href)) {
+      let savedEmail = window.localStorage.getItem("transferEmailForSignIn") || window.prompt("Confirm your email address:");
+      if (savedEmail) {
+        signInWithEmailLink(auth, savedEmail, window.location.href)
+          .then(() => {
+            window.localStorage.removeItem("transferEmailForSignIn");
+            setBanner(emailStatus, "Email sign-in link verified!", "ok");
+          })
+          .catch((err) => {
+            setBanner(emailStatus, "Email link error: " + err.message, "err");
+          });
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setBanner(authStatus, "Signed in as " + (user.email || user.uid), "ok");
+        signOutBtn.classList.remove("hidden");
+        consentCard.classList.remove("hidden");
+        roomCard.classList.remove("hidden");
+        transferCard.classList.remove("hidden");
+
+        if (user.email && !emailInput.value) {
+          emailInput.value = user.email;
+          refreshEmailBtn();
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = params.get("room");
+        if (urlRoom && !currentRoomId) {
+          roomInput.value = urlRoom.trim();
+          joinRoom(urlRoom.trim());
+        }
+      } else {
+        setBanner(authStatus, "Not signed in yet. Sign in to unlock consent and transfer rooms.");
+        signOutBtn.classList.add("hidden");
+        consentCard.classList.add("hidden");
+        roomCard.classList.add("hidden");
+        transferCard.classList.add("hidden");
+      }
+    });
+
+    function listenForRoomData(roomId) {
+      if (roomListenerAttached) return;
+      roomListenerAttached = true;
+
+      const startTime = Date.now() - 5000;
+      onChildAdded(ref(db, `rooms/${roomId}/clips`), (snap) => {
+        const item = snap.val();
+        if (!item || item.fromDevice === deviceSenderId) return;
+        if (item.sentAt && item.sentAt < startTime) return;
+
+        lastReceivedText = item.text || "";
+        receivedDataBox.textContent = lastReceivedText || "(Empty data)";
+        setBanner(transferStatus, "New data received from other device!", "ok");
+      });
+    }
+
+    async function sendCopiedData(customText) {
+      if (!currentRoomId) {
+        setBanner(transferStatus, "Create or join a room first (Step 03).", "err");
+        return;
+      }
+      const textToSend = (typeof customText === "string" ? customText : dataInput.value).trim();
+      if (!textToSend) {
+        setBanner(transferStatus, "Copy or type some data first before sending.", "err");
+        return;
+      }
+
+      try {
+        await push(ref(db, `rooms/${currentRoomId}/clips`), {
+          text: textToSend,
+          fromDevice: deviceSenderId,
+          sentAt: Date.now()
+        });
+        setBanner(transferStatus, "Copied data sent to room " + currentRoomId + "!", "ok");
+      } catch (err) {
+        setBanner(transferStatus, "Send error: " + err.message, "err");
+      }
+    }
+
+    dataInput.addEventListener("paste", () => {
+      if (!autoSendOnPaste.checked) return;
+      setTimeout(() => {
+        sendCopiedData(dataInput.value);
+      }, 40);
+    });
+
+    pasteAndSendBtn.addEventListener("click", async () => {
+      try {
+        const clipText = await navigator.clipboard.readText();
+        dataInput.value = clipText;
+        await sendCopiedData(clipText);
+      } catch (_) {
+        setBanner(transferStatus, "Clipboard read blocked by browser — paste into the box above and click Send Data Now.", "err");
+      }
+    });
+
+    sendDataBtn.addEventListener("click", () => sendCopiedData());
+
+    copyReceivedBtn.addEventListener("click", async () => {
+      if (!lastReceivedText) return;
+      try {
+        await navigator.clipboard.writeText(lastReceivedText);
+        setBanner(transferStatus, "Received data copied to this device's clipboard!", "ok");
+      } catch (_) {
+        setBanner(transferStatus, "Select and copy the received text manually.", "err");
+      }
+    });
+
+    function updateShareLink(code) {
+      const link = `${window.location.origin}${window.location.pathname}?room=${code}`;
+      roomCodeDisplay.textContent = code;
+      roomLinkDisplay.textContent = link;
+      roomInfo.classList.remove("hidden");
+    }
+
+    createRoomBtn.addEventListener("click", async () => {
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      currentRoomId = code;
+      roomListenerAttached = false;
+      roomInput.value = code;
+
+      await set(ref(db, `rooms/${code}/meta`), {
+        ownerUid: auth.currentUser ? auth.currentUser.uid : "guest",
+        createdAt: Date.now()
+      });
+
+      updateShareLink(code);
+      listenForRoomData(code);
+      setBanner(roomStatus, "Room " + code + " created. Open the share link or enter code on your other device.", "ok");
+    });
+
+    async function joinRoom(code) {
+      if (!code || code.length !== 6) {
+        setBanner(roomStatus, "Please enter a valid 6-digit room code.", "err");
+        return;
+      }
+      const snap = await get(ref(db, `rooms/${code}`));
+      if (!snap.exists()) {
+        setBanner(roomStatus, "Room not found. Create a room first.", "err");
+        return;
+      }
+      currentRoomId = code;
+      roomListenerAttached = false;
+      updateShareLink(code);
+      listenForRoomData(code);
+      setBanner(roomStatus, "Joined room " + code + ". Ready to sync copied data!", "ok");
+    }
+
+    joinRoomBtn.addEventListener("click", () => joinRoom(roomInput.value.trim()));
+
+    copyLinkBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(roomLinkDisplay.textContent);
+        setBanner(roomStatus, "Share link copied to clipboard!", "ok");
+      } catch (_) {
+        setBanner(roomStatus, "Share link: " + roomLinkDisplay.textContent);
+      }
+    });
+  </script>
+</body>
+</html>
